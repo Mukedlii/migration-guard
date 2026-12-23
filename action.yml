@@ -1,0 +1,20 @@
+name: MigrationGuard
+description: Helps you catch risky Django migrations before deploy (dangerous-operation rules + executed DDL timing).
+inputs:
+  paths:
+    description: Migration files or directories to check (space separated)
+    required: true
+  rows:
+    description: Synthetic table size for DDL timing
+    default: "50000"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        files=$(find ${{ inputs.paths }} -name "*.py" | sort)
+        PYTHONPATH="${{ github.action_path }}/src" python -m migration_guard.cli check $files --rows ${{ inputs.rows }} --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+        test ${PIPESTATUS[0]} -eq 0
